@@ -110,7 +110,7 @@ def mostrar_registrar_vaca(finca, supabase):
             fecha_ultimo_parto = st.date_input(
                 "Fecha del último parto",
                 value=None,
-                min_value=fecha_nacimiento,
+                min_value=date(1900, 1, 1),
                 max_value=date.today(),
                 format="DD/MM/YYYY"
             )
@@ -168,6 +168,10 @@ def mostrar_registrar_vaca(finca, supabase):
 
     if tiene_partos and fecha_ultimo_parto is None:
         st.error("Debes seleccionar la fecha del último parto.")
+        return
+
+    if tiene_partos and fecha_ultimo_parto < fecha_nacimiento:
+        st.error("El parto no puede ser anterior al nacimiento.")
         return
 
     if finca.buscar_vaca(identificacion_limpia):
