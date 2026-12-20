@@ -456,6 +456,7 @@ with st.sidebar:
             ("Vacas registradas", "Vacas registradas", ":material/list_alt:"),
             ("Administrar vacas", "Administrar vacas", ":material/settings:"),
             ("Ficha individual", "Ficha individual", ":material/assignment_ind:"),
+            ("Análisis de potreros", "Análisis de potreros", ":material/bar_chart:"),
         ]
     
         for texto, pagina, icono in opciones_principales:
@@ -724,7 +725,13 @@ elif pagina == "Editar producción":
         finca,
         supabase
     )
+    
+elif pagina == "Análisis de potreros":
 
+    if rol == "admin":
+        mostrar_analisis_potreros(finca)
+    else:
+        st.warning("Esta sección está disponible para el administrador.")
 
 elif pagina == "Reporte diario":
 
