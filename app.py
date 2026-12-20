@@ -729,7 +729,7 @@ elif pagina == "Editar producción":
 elif pagina == "Análisis de potreros":
 
     if rol == "admin":
-        mostrar_analisis_potreros(finca)
+        mostrar_analisis_potreros(finca, supabase)
     else:
         st.warning("Esta sección está disponible para el administrador.")
 
