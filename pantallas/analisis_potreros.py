@@ -1,7 +1,6 @@
 import streamlit as st
 from datetime import date, timedelta
 
-
 def calcular_potreros(finca, inicio, fin):
     totales = {}
 
