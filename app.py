@@ -450,11 +450,6 @@ with st.sidebar:
     # Menú general: únicamente administrador.
     if rol == "admin":
     
-        st.markdown(
-            '<div class="menu-label">General</div>',
-            unsafe_allow_html=True
-        )
-    
         opciones_principales = [
             ("Inicio", "Inicio", ":material/home:"),
             ("Registrar vaca", "Registrar vaca", ":material/pets:"),
