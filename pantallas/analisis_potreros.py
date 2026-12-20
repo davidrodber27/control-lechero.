@@ -1,10 +1,16 @@
 import streamlit as st
 from datetime import date, timedelta
 
+
+# ============================================================
+# CALCULAR PRODUCCIÓN POR POTRERO
+# ============================================================
+
 def calcular_potreros(finca, inicio, fin):
     totales = {}
 
     for vaca in finca.vacas.values():
+
         for fecha, registro in vaca.registros.items():
 
             dia = date.fromisoformat(fecha)
@@ -13,6 +19,7 @@ def calcular_potreros(finca, inicio, fin):
                 continue
 
             potrero = registro["potrero"]
+
             manana = registro["litros_manana"]
             tarde = registro["litros_tarde"]
 
@@ -28,11 +35,18 @@ def calcular_potreros(finca, inicio, fin):
     return totales
 
 
+# ============================================================
+# PANTALLA PRINCIPAL
+# ============================================================
+
 def mostrar_analisis_potreros(finca, supabase):
 
     st.title("Análisis de potreros")
 
-    # 1. REGISTRAR POTRERO
+    # --------------------------------------------------------
+    # 1. REGISTRAR NUEVO POTRERO
+    # --------------------------------------------------------
+
     with st.expander("Registrar nuevo potrero"):
 
         with st.form("formulario_nuevo_potrero"):
@@ -50,7 +64,7 @@ def mostrar_analisis_potreros(finca, supabase):
             area = st.number_input(
                 "Área en hectáreas",
                 min_value=0.0,
-                step=0.1,
+                step=0.01,
                 format="%.2f"
             )
 
@@ -61,10 +75,15 @@ def mostrar_analisis_potreros(finca, supabase):
         if guardar:
 
             if area <= 0:
-                st.error("El área debe ser mayor que cero.")
+
+                st.error(
+                    "El área debe ser mayor que cero."
+                )
 
             else:
+
                 try:
+
                     (
                         supabase.table("potreros")
                         .insert({
@@ -80,16 +99,21 @@ def mostrar_analisis_potreros(finca, supabase):
                     )
 
                 except Exception:
+
                     st.error(
                         "No se pudo guardar el potrero. "
                         "Comprueba si el número ya existe "
                         "o si la conexión funciona."
                     )
 
-    # 2. CONSULTAR ÁREAS DE SUPABASE
-    st.subheader("Áreas registradas")
+    # --------------------------------------------------------
+    # 2. CONSULTAR POTREROS
+    # --------------------------------------------------------
+
+    st.subheader("Potreros registrados")
 
     try:
+
         respuesta = (
             supabase.table("potreros")
             .select("numero, nombre, area_hectareas")
@@ -97,30 +121,42 @@ def mostrar_analisis_potreros(finca, supabase):
             .execute()
         )
 
+        potreros = respuesta.data or []
+
         areas = {
             int(p["numero"]): float(p["area_hectareas"])
-            for p in respuesta.data
+            for p in potreros
             if p["area_hectareas"] is not None
         }
 
     except Exception:
+
         st.error(
             "No se pudieron consultar los potreros."
         )
+
         return
 
-    if not areas:
+    if not potreros:
+
         st.info(
-            "Todavía no hay potreros registrados."
+            "Todavía no hay potreros registrados. "
+            "Abre el formulario superior para registrar uno."
         )
+
         return
 
     st.dataframe(
-        respuesta.data,
+        potreros,
         hide_index=True
     )
 
+    # --------------------------------------------------------
     # 3. SELECCIONAR PERÍODO
+    # --------------------------------------------------------
+
+    st.divider()
+
     st.subheader("Período de análisis")
 
     periodo = st.date_input(
@@ -133,12 +169,19 @@ def mostrar_analisis_potreros(finca, supabase):
     )
 
     if len(periodo) != 2:
-        st.info("Selecciona las dos fechas.")
+
+        st.info(
+            "Selecciona las dos fechas."
+        )
+
         return
 
     inicio, fin = periodo
 
+    # --------------------------------------------------------
     # 4. CALCULAR PRODUCCIÓN
+    # --------------------------------------------------------
+
     totales = calcular_potreros(
         finca,
         inicio,
@@ -146,13 +189,18 @@ def mostrar_analisis_potreros(finca, supabase):
     )
 
     if not totales:
+
         st.info(
             "No hay producción registrada "
             "en el período seleccionado."
         )
+
         return
 
+    # --------------------------------------------------------
     # 5. CALCULAR LITROS POR HECTÁREA
+    # --------------------------------------------------------
+
     filas = []
 
     for potrero, litros in totales.items():
@@ -160,58 +208,122 @@ def mostrar_analisis_potreros(finca, supabase):
         area = areas.get(potrero, 0)
 
         if area <= 0:
+
             st.warning(
                 f"El potrero {potrero} no tiene "
                 "un área válida registrada."
             )
+
             continue
+
+        litros_por_ha = litros / area
 
         filas.append({
             "Potrero": potrero,
             "Área (ha)": area,
             "Leche registrada (L)": litros,
-            "Litros por ha": round(litros / area, 2)
+            "Litros por ha": litros_por_ha
         })
 
     if not filas:
+
         st.info(
             "Registra las áreas de los potreros "
             "para calcular el ranking."
         )
+
         return
 
-    # 6. ORDENAR DE MAYOR A MENOR
+    # --------------------------------------------------------
+    # 6. ORDENAR RANKING
+    # --------------------------------------------------------
+
     filas.sort(
         key=lambda fila: fila["Litros por ha"],
         reverse=True
     )
 
+    # --------------------------------------------------------
     # 7. MOSTRAR RANKING
+    # --------------------------------------------------------
+
     st.subheader("Ranking de potreros")
 
+    filas_visibles = [
+        {
+            "Potrero": fila["Potrero"],
+            "Área (ha)": fila["Área (ha)"],
+            "Leche registrada (L)": fila["Leche registrada (L)"],
+            "Litros por ha": round(fila["Litros por ha"], 2)
+        }
+        for fila in filas
+    ]
+
     st.dataframe(
-        filas,
+        filas_visibles,
         hide_index=True
     )
 
-    # 8. PROMEDIO
+    # --------------------------------------------------------
+    # 8. INDICADORES
+    # --------------------------------------------------------
+
     promedio = sum(
         fila["Litros por ha"]
         for fila in filas
     ) / len(filas)
 
-    st.metric(
-        "Promedio entre potreros (L/ha)",
-        round(promedio, 2)
-    )
+    mejor = filas[0]
 
+    menor = filas[-1]
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        st.metric(
+            "Mayor L/ha",
+            f"Potrero {mejor['Potrero']}"
+        )
+
+        st.caption(
+            f"{mejor['Litros por ha']:.2f} L/ha"
+        )
+
+    with col2:
+
+        st.metric(
+            "Promedio L/ha",
+            f"{promedio:.2f}"
+        )
+
+    with col3:
+
+        st.metric(
+            "Menor L/ha",
+            f"Potrero {menor['Potrero']}"
+        )
+
+        st.caption(
+            f"{menor['Litros por ha']:.2f} L/ha"
+        )
+
+    # --------------------------------------------------------
     # 9. GRÁFICO
+    # --------------------------------------------------------
+
     st.subheader("Comparación por hectárea")
 
-    st.bar_chart({
-        str(f["Potrero"]): f["Litros por ha"]
-        for f in filas
-    })
+    grafico = {
+        f"Potrero {fila['Potrero']}": fila["Litros por ha"]
+        for fila in filas
+    }
+
+    st.bar_chart(grafico)
+
+    # --------------------------------------------------------
+    # 10. NOTA DE INTERPRETACIÓN
+    # --------------------------------------------------------
 
     st.caption(
         "Indicador orientativo del período. "
