@@ -13,7 +13,7 @@ from pantallas.administrar_vacas import mostrar_administrar_vacas
 from pantallas.registrar_produccion import mostrar_registrar_produccion
 from pantallas.editar_produccion import mostrar_editar_produccion
 from pantallas.reporte_diario import mostrar_reporte_diario
-
+from pantallas.analisis_potreros import mostrar_analisis_potreros
 
 # --------------------------------------------------
 # 1. CONFIGURACIÓN GENERAL
