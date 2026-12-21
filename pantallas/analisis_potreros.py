@@ -98,18 +98,18 @@ def mostrar_analisis_potreros(finca, supabase):
                         "Potrero registrado correctamente."
                     )
 
-                    except Exception as error:
-                        st.error(
-                            f"Error al guardar: {type(error).__name__}"
-                        )
-    
-                        codigo = getattr(error, "code", None)
-    
-                        if codigo:
-                            st.write("Código del error:", codigo)
-                        else:
-                            st.write("Código del error: no disponible")
+                except Exception as error:
+                    st.error(
+                        f"Error al guardar: {type(error).__name__}"
+                    )
 
+                    codigo = getattr(error, "code", None)
+
+                    if codigo:
+                        st.write("Código del error:", codigo)
+                    else:
+                        st.write("Código del error: no disponible")
+                        
     # --------------------------------------------------------
     # 2. CONSULTAR POTREROS
     # --------------------------------------------------------
