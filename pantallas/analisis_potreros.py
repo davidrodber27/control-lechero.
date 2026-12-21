@@ -75,35 +75,54 @@ def mostrar_analisis_potreros(finca, supabase):
         if guardar:
 
             if area <= 0:
+                st.error("APP-001: El área debe ser mayor que cero.")
 
-                st.error(
-                    "El área debe ser mayor que cero."
-                )
+            elif numero < 1:
+                st.error("APP-002: El número debe ser positivo.")
 
             else:
-
                 try:
+                    datos = {
+                        "numero": int(numero),
+                        "nombre": nombre.strip() or None,
+                        "area_hectareas": float(area)
+                    }
 
-                    (
+                    respuesta = (
                         supabase.table("potreros")
-                        .insert({
-                            "numero": int(numero),
-                            "nombre": nombre.strip() or None,
-                            "area_hectareas": float(area)
-                        })
+                        .insert(datos)
                         .execute()
                     )
 
-                    st.success(
-                        "Potrero registrado correctamente."
-                    )
+                    st.success("Potrero registrado correctamente.")
 
                 except Exception as error:
+
+                    codigo = getattr(error, "code", None)
+
+                    if not codigo and error.args:
+                        if isinstance(error.args[0], dict):
+                            codigo = error.args[0].get("code")
+
                     st.error("No se pudo guardar el potrero.")
 
-                    print("Tipo:", type(error).__name__)
-                    print("Código:", getattr(error, "code", None))
-                    print("Mensaje:", getattr(error, "message", None))
+                    st.write("Operación: insertar en potreros")
+                    st.write("Tipo de error:", type(error).__name__)
+                    st.write("Código:", codigo or "No disponible")
+
+                    mensajes = {
+                        "23505": "Existe un valor duplicado.",
+                        "23502": "Falta un campo obligatorio.",
+                        "23514": "Un dato incumple una condición de la tabla.",
+                        "22P02": "Un valor tiene un formato inválido."
+                    }
+
+                    st.info(
+                        mensajes.get(
+                            str(codigo),
+                            "Se necesita revisar el código de error."
+                        )
+                    )
                         
     # --------------------------------------------------------
     # 2. CONSULTAR POTREROS
