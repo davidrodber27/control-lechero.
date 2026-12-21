@@ -147,20 +147,22 @@ def mostrar_analisis_potreros(finca, supabase):
             if p["area_hectareas"] is not None
         }
 
-    except Exception:
+    except APIError as e:
 
-        st.error(
-            "No se pudieron consultar los potreros."
+        st.error("No se pudieron consultar los potreros.")
+        st.code(
+            f"Código: {e.code}\n"
+            f"Mensaje: {e.message}\n"
+            f"Detalles: {e.details}\n"
+            f"Sugerencia: {e.hint}"
         )
 
         return
 
-    if not potreros:
+    except Exception as e:
 
-        st.info(
-            "Todavía no hay potreros registrados. "
-            "Abre el formulario superior para registrar uno."
-        )
+        st.error("Error inesperado al consultar los potreros.")
+        st.exception(e)
 
         return
 
