@@ -98,12 +98,17 @@ def mostrar_analisis_potreros(finca, supabase):
                         "Potrero registrado correctamente."
                     )
 
-                except Exception:
-
-                    st.error(
-                        "No se pudo guardar el potrero. "
-                        "Comprueba si el número ya existe "
-                        "o si la conexión funciona."
+                except Exception as error:
+                    st.error("No se pudo guardar el potrero.")
+                
+                    st.write(
+                        "Tipo de error:",
+                        type(error).__name__
+                    )
+                
+                    st.write(
+                        "Código de error:",
+                        getattr(error, "code", "Sin código")
                     )
 
     # --------------------------------------------------------
